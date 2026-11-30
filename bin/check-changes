@@ -1,0 +1,32 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use App\{Db, Env, Pos};
+use Oushodh\Exception\OushodhException;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+Env::load(__DIR__ . '/../.env');
+
+try {
+    $pos = new Pos(Db::open(getenv('POS_DB') ?: __DIR__ . '/../data/pos.sqlite'), Env::client());
+    $flagged = $pos->checkChanges();
+} catch (OushodhException|InvalidArgumentException $e) {
+    fwrite(STDERR, 'Check stopped: ' . $e->getMessage() . ". Nothing was saved. Run it again later.\n");
+    exit(1);
+}
+
+if ($flagged === null) {
+    echo "First check. The time is saved. The next check lists what changed after it.\n";
+    exit(0);
+}
+if ($flagged === []) {
+    echo "No stocked medicine has changed since the last check.\n";
+    exit(0);
+}
+echo "A person should review these items. The medicine changed in Oushodh:\n";
+foreach ($flagged as $f) {
+    echo "  {$f['sku']}  {$f['name']}  ({$f['oushodh_uuid']})\n";
+}
