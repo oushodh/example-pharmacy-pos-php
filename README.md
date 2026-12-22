@@ -17,7 +17,8 @@ It is an example, not production software. It has no login, no stock receiving a
 - No bulk collection: it never pages through the medicine list. Only the change check uses `updated_since`, and it
   keeps only the uuids already in `items`.
 - Errors: when the API fails, `GET /items/:sku` answers with your record and `live: false`, and logs it. A sale never
-  calls the API, so it is never stopped by it. The SDK retries `429` itself, and waits for `Retry-After`.
+  calls the API, so it is never stopped by it. The SDK retries `429 rate_limited` itself, and waits for
+  `Retry-After`. A used-up daily or monthly limit is not retried.
 
 ## Setup
 
@@ -29,7 +30,7 @@ cp .env.example .env     # then put your key after OUSHODH_API_KEY=
 ```
 
 Use a test key from the member portal (https://app.oushodh.dev) while you try it. A new account starts on the free
-tier: one test key and 1,000 requests a month, enough to try this example. Sign up at https://app.oushodh.dev/sign-up.
+tier: one test key and 300 requests a month, enough to try this example. Sign up at https://app.oushodh.dev/sign-up.
 
 | Variable | What it does |
 |---|---|
@@ -63,6 +64,9 @@ bin/check-changes
 The first `check-changes` only saves the time, since there is nothing earlier to compare with. After that it calls
 `meta()`, and when the last import is older than the last check it stops there. Otherwise it asks for the medicines
 changed since the last check and keeps only your uuids.
+
+The API gives 10 medicines a page, and each page is one request. A free or test key can read 20 such pages a day after
+the first. If more changed, the check stops with an error and does not save the time.
 
 Tests run with no network and no key:
 
