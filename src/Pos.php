@@ -51,7 +51,7 @@ final class Pos
             $sku = $stocked->fetchColumn();
             $rows[] = [
                 'uuid' => $m->uuid, 'id' => $m->id, 'product_name' => $m->productName,
-                'generic_name' => $m->genericName, 'manufacturer' => $m->manufacturer,
+                'generic_name' => $m->genericName, 'manufacturer' => $m->manufacturer?->name,
                 'stocked' => $sku !== false, 'sku' => $sku === false ? null : $sku,
             ];
         }
@@ -74,7 +74,7 @@ final class Pos
                 $d = $this->client->getMedicine($item['oushodh_uuid']);
                 $item['live'] = [
                     'id' => $d->id, 'product_name' => $d->productName, 'generic_name' => $d->genericName,
-                    'strength' => $d->strength, 'dosage_form' => $d->dosageForm, 'manufacturer' => $d->manufacturer,
+                    'strength' => $d->strength, 'dosage_form' => $d->dosageForm, 'manufacturer' => $d->manufacturer?->name,
                     'mrp' => $d->prices->unit?->amount,
                 ];
             } catch (OushodhException $e) {
@@ -144,7 +144,7 @@ final class Pos
         $changed = $since !== false && ($meta->lastImport === null || $meta->lastImport >= $since);
         if ($changed) {
             $mine = $this->db->prepare('SELECT sku, name, oushodh_uuid FROM items WHERE oushodh_uuid = ?');
-            foreach ($this->client->medicines(limit: 500, updatedSince: $since) as $m) {
+            foreach ($this->client->medicines(limit: 10, updatedSince: $since) as $m) {
                 $mine->execute([$m->uuid]);
                 if ($row = $mine->fetch()) {
                     $flagged[] = $row;

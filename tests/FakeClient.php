@@ -6,6 +6,7 @@ namespace App\Tests;
 
 use Oushodh\Client;
 use Oushodh\Exception\ServerException;
+use Oushodh\MedicineType;
 use Oushodh\Model\MedicineDetail;
 use Oushodh\Model\Meta;
 use Oushodh\Model\Page;
@@ -16,6 +17,7 @@ final class FakeClient extends Client
 {
     public bool $down = false;
     public ?string $lastSince = null;
+    public ?int $lastLimit = null;
     public int $listCalls = 0;
     /** @var list<array<string, mixed>> */
     public array $found = [];
@@ -35,7 +37,7 @@ final class FakeClient extends Client
         }
     }
 
-    public function search(string $q, ?int $limit = null): SearchResult
+    public function search(string $q, ?int $limit = null, ?int $offset = null, ?string $form = null, ?int $manufacturer = null, MedicineType|string|null $type = null, ?bool $dgdaListed = null): SearchResult
     {
         $this->check();
 
@@ -56,12 +58,16 @@ final class FakeClient extends Client
         return new Meta(['client' => 'acct', 'id_profile' => 'Pharmacy', 'medicines' => 1, 'last_import' => $this->lastImport]);
     }
 
-    public function listMedicines(?int $limit = null, ?string $cursor = null, \DateTimeInterface|string|null $updatedSince = null, ?string $q = null): Page
+    public function listMedicines(?int $limit = null, ?string $cursor = null, \DateTimeInterface|string|null $updatedSince = null, ?string $q = null, ?string $generic = null, ?string $form = null, ?int $manufacturer = null, MedicineType|string|null $type = null, ?bool $dgdaListed = null): Page
     {
         $this->check();
         $this->listCalls++;
         $this->lastSince = $updatedSince;
+        $this->lastLimit = $limit;
+        // One item a page: only `next` says where the list ends.
+        $i = (int) $cursor;
+        $next = $i + 1 < count($this->changed) ? (string) ($i + 1) : null;
 
-        return new Page(['items' => $this->changed, 'next' => null, 'total' => count($this->changed)]);
+        return new Page(['items' => array_slice($this->changed, $i, 1), 'next' => $next, 'total' => count($this->changed)]);
     }
 }

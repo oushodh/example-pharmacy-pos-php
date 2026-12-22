@@ -32,6 +32,7 @@ final class PosTest extends TestCase
         $this->assertSame(200, $status);
         $this->assertSame([true, false], array_column($data['items'], 'stocked'));
         $this->assertSame(['1001', null], array_column($data['items'], 'sku'));
+        $this->assertSame('Beximco Pharmaceuticals Ltd.', $data['items'][0]['manufacturer']);
         $this->assertSame(5, (int) $this->db->query('SELECT COUNT(*) FROM items')->fetchColumn());
         $this->assertSame(400, $this->pos->handle('GET', '/search', ['q' => 'n'])[0]);
     }
@@ -41,6 +42,7 @@ final class PosTest extends TestCase
         [, $item] = $this->pos->handle('GET', '/items/1001');
         $this->assertSame('Napa 500 mg tab', $item['name']);
         $this->assertSame('Napa 500 mg Tablet', $item['live']['product_name']);
+        $this->assertSame('Beximco Pharmaceuticals Ltd.', $item['live']['manufacturer']);
 
         $this->client->down = true;
         [$status, $item] = $this->pos->handle('GET', '/items/1001');
@@ -81,13 +83,15 @@ final class PosTest extends TestCase
         $this->assertSame(0, $this->client->listCalls);
 
         $this->client->changed = [
-            Fixtures::medicine(['uuid' => '01a1ba6f-f71d-74e9-9b5d-7078fe508a55']),
             Fixtures::medicine(['uuid' => 'someone-elses']),
+            Fixtures::medicine(['uuid' => '01a1ba6f-f71d-74e9-9b5d-7078fe508a55']),
         ];
         $this->client->lastImport = '2999-01-01T00:00:00Z';
         $flagged = $this->pos->checkChanges();
 
         $this->assertSame(['1007'], array_column($flagged, 'sku'));
+        $this->assertSame(2, $this->client->listCalls);
+        $this->assertSame(10, $this->client->lastLimit);
         $this->assertNotNull($this->client->lastSince);
         $this->assertSame(2, (int) $this->db->query('SELECT COUNT(*) FROM checks')->fetchColumn());
     }
