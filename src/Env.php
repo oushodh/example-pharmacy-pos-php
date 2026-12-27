@@ -25,15 +25,11 @@ final class Env
         }
     }
 
-    /** The key comes from OUSHODH_API_KEY only. OUSHODH_BASE_URL is optional. */
-    public static function client(): Client
+    /** The key comes from OUSHODH_API_KEY only. Without one there is no client, and the pages say what to do. */
+    public static function client(): ?Client
     {
-        $base = getenv('OUSHODH_BASE_URL');
+        $key = getenv('OUSHODH_API_KEY');
 
-        return new Client(
-            baseUrl: $base !== false && $base !== '' ? $base : Client::DEFAULT_BASE_URL,
-            timeout: 10.0,
-            maxRetries: 3,
-        );
+        return $key ? PageClient::make($key, getenv('OUSHODH_BASE_URL') ?: Client::DEFAULT_BASE_URL) : null;
     }
 }

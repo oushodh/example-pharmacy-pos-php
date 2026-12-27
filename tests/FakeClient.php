@@ -16,6 +16,8 @@ use Oushodh\Model\SearchResult;
 final class FakeClient extends Client
 {
     public bool $down = false;
+    /** The uuid the API answers with, when it is not the one asked for. */
+    public ?string $uuid = null;
     public ?string $lastSince = null;
     public ?int $lastLimit = null;
     public int $listCalls = 0;
@@ -48,7 +50,7 @@ final class FakeClient extends Client
     {
         $this->check();
 
-        return new MedicineDetail(Fixtures::medicine(['uuid' => $ref]));
+        return new MedicineDetail(Fixtures::medicine(['uuid' => $this->uuid ?? $ref]));
     }
 
     public function meta(): Meta
