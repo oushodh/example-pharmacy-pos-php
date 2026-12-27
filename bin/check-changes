@@ -4,16 +4,26 @@
 declare(strict_types=1);
 
 use App\{Db, Env, Pos};
+use Oushodh\Client;
 use Oushodh\Exception\OushodhException;
 
 require __DIR__ . '/../vendor/autoload.php';
 
 Env::load(__DIR__ . '/../.env');
 
+$key = getenv('OUSHODH_API_KEY');
+if (!$key) {
+    fwrite(STDERR, Pos::NO_KEY . "\n");
+    exit(1);
+}
+
+// Nobody waits for this command, so it uses the SDK's own client, which waits as long as Retry-After says.
+$client = new Client($key, getenv('OUSHODH_BASE_URL') ?: Client::DEFAULT_BASE_URL, timeout: 10.0, maxRetries: 3);
+
 try {
-    $pos = new Pos(Db::open(getenv('POS_DB') ?: __DIR__ . '/../data/pos.sqlite'), Env::client());
+    $pos = new Pos(Db::open(getenv('POS_DB') ?: __DIR__ . '/../data/pos.sqlite'), $client);
     $flagged = $pos->checkChanges();
-} catch (OushodhException|InvalidArgumentException $e) {
+} catch (OushodhException $e) {
     fwrite(STDERR, 'Check stopped: ' . $e->getMessage() . ". Nothing was saved. Run it again later.\n");
     exit(1);
 }
